@@ -66,6 +66,7 @@ async function ensureInitialProducts() {
   if (count === 0) {
     const docs = initialProducts.map((p, idx) => ({
       name: p.name,
+      slug: p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
       sku: `RDF-INIT-00${idx + 1}`,
       description: p.description,
       category: p.category,
@@ -94,3 +95,4 @@ mongoose.connect(process.env.MONGODB_URI)
     console.error('MongoDB connection failed:', error.message)
     process.exit(1)
   })
+
