@@ -11,6 +11,8 @@ import authRoutes from './routes/auth.js'
 import productRoutes from './routes/products.js'
 import orderRoutes from './routes/orders.js'
 import User from './models/User.js'
+import Product from './models/Product.js'
+import { products as initialProducts } from '../src/data.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -59,12 +61,33 @@ async function ensureAdminUser() {
   console.log(`Admin account ready: ${email}`)
 }
 
+async function ensureInitialProducts() {
+  const count = await Product.countDocuments()
+  if (count === 0) {
+    const docs = initialProducts.map((p, idx) => ({
+      name: p.name,
+      sku: `RDF-INIT-00${idx + 1}`,
+      description: p.description,
+      category: p.category,
+      weight: p.weight,
+      price: p.price,
+      mrp: p.oldPrice || p.price,
+      stock: p.stock ?? 20,
+      images: p.image ? [p.image] : [],
+      status: 'active'
+    }))
+    await Product.insertMany(docs)
+    console.log(`Seeded ${docs.length} initial products into MongoDB Atlas`)
+  }
+}
+
 const port = process.env.PORT || 5000
 
 mongoose.connect(process.env.MONGODB_URI)
   .then(async () => {
     console.log('MongoDB connected')
     await ensureAdminUser()
+    await ensureInitialProducts()
     app.listen(port, () => console.log(`Server running on port ${port}`))
   })
   .catch(error => {

@@ -1,4 +1,5 @@
 ﻿import { Router } from 'express'
+import mongoose from 'mongoose'
 import crypto from 'crypto'
 import Razorpay from 'razorpay'
 import Order from '../models/Order.js'
@@ -33,7 +34,7 @@ router.post('/create', protect, async (req, res) => {
     let subtotal = 0
 
     for (const item of items) {
-      const dbProduct = await Product.findById(item.id)
+      const dbProduct = mongoose.Types.ObjectId.isValid(item.id) ? await Product.findById(item.id) : await Product.findOne({ name: item.name })
       if (!dbProduct) {
         return res.status(404).json({ message: `Product not found: ${item.name || item.id}` })
       }
@@ -202,4 +203,5 @@ router.patch('/:id/status', protect, async (req, res) => {
 })
 
 export default router
+
 
