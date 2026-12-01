@@ -3,12 +3,14 @@ import express from 'express'
 import mongoose from 'mongoose'
 import helmet from 'helmet'
 import cors from 'cors'
+import bcrypt from 'bcryptjs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
 import authRoutes from './routes/auth.js'
 import productRoutes from './routes/products.js'
 import orderRoutes from './routes/orders.js'
+import User from './models/User.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -39,11 +41,26 @@ app.use((err, req, res, next) => {
   res.status(500).json({ message: 'Unexpected server error.' })
 })
 
+async function ensureAdminUser() {
+  const email = (process.env.ADMIN_EMAIL || 'admin@richadryfruits.in').trim().toLowerCase()
+  const password = process.env.ADMIN_PASSWORD || 'Hitesh2003richadryfruit'
+  const name = process.env.ADMIN_NAME || 'Richa Store Admin'
+  const passwordHash = await bcrypt.hash(password, 12)
+
+  await User.findOneAndUpdate(
+    { email },
+    { name, email, passwordHash, role: 'admin' },
+    { upsert: true, new: true }
+  )
+  console.log(`Admin account ready: ${email}`)
+}
+
 const port = process.env.PORT || 5000
 
 mongoose.connect(process.env.MONGODB_URI)
-  .then(() => {
+  .then(async () => {
     console.log('MongoDB connected')
+    await ensureAdminUser()
     app.listen(port, () => console.log(`Server running on port ${port}`))
   })
   .catch(error => {
