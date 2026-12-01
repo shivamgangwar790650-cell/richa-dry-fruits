@@ -1,0 +1,57 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, NavLink, Route, Routes, useParams, useLocation, Navigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import {
+  ArrowRight, ArrowUpRight, Check, ChevronDown, Heart, Leaf, Menu,
+  Minus, Plus, Search, ShoppingBag, Sparkles, Star, Truck, X, ShieldCheck,
+  Instagram, Mail, Phone, MapPin, LayoutDashboard, Package, ClipboardList,
+  Users, Settings, PlusCircle, Pencil, Trash2, Search as SearchIcon, XCircle, LogOut
+} from 'lucide-react'
+import { products, categories } from './data'
+
+const money = (n) => `₹${n.toLocaleString('en-IN')}`
+
+
+
+function ProductCard({ product, addToCart, wishlist, toggleWishlist }) {
+  const saved = wishlist.includes(product.id)
+  return <motion.article className="product-card" whileHover={{ y: -5 }} transition={{ duration: .2 }}>
+    <div className="product-image"><Link to={`/product/${product.id}`}><img src={product.image} alt={product.name}/></Link><span className="product-tag">{product.tag}</span><button className={`heart-btn ${saved ? 'saved' : ''}`} onClick={() => toggleWishlist(product.id)} aria-label="Add to wishlist"><Heart size={18} fill={saved ? 'currentColor' : 'none'}/></button><button className="quick-add" onClick={() => addToCart(product)}>ADD TO BAG <Plus size={15}/></button></div>
+    <div className="product-info"><div className="rating"><Star size={13} fill="currentColor"/> {product.rating} <span>·</span> <small>Premium selection</small></div><Link to={`/product/${product.id}`} className="product-name">{product.name}</Link><div className="product-meta"><span>{product.weight}</span><span><b>{money(product.price)}</b> <del>{money(product.oldPrice)}</del></span></div></div>
+  </motion.article>
+}
+
+function Home({ addToCart, wishlist, toggleWishlist, products }) {
+  return <main>
+    <section className="hero">
+      <div className="hero-image" />
+      <div className="hero-shade"/>
+      <div className="hero-content">
+        <motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .7 }}>
+          <div className="eyebrow light-eyebrow"><Sparkles size={14}/> NATURE'S FINEST SELECTION</div>
+          <h1>A little luxury.<br/><em>A lot of goodness.</em></h1>
+          <p>Discover premium dry fruits, handpicked for the moments that matter and the rituals that make every day special.</p>
+          <div className="hero-buttons"><Link to="/shop" className="btn btn-gold">EXPLORE COLLECTION <ArrowUpRight size={17}/></Link><Link to="/wholesale" className="text-link light-link">For business buyers <ArrowRight size={16}/></Link></div>
+        </motion.div>
+      </div>
+      <div className="hero-note"><span>01 / 04</span><span>THE ART OF GOOD TASTE</span></div>
+    </section>
+
+    <section className="trust-strip">
+      <div><Leaf/><span><b>Thoughtfully selected</b><small>Quality-led choices</small></span></div>
+      <div><ShieldCheck/><span><b>Quality you can trust</b><small>Care in every detail</small></span></div>
+      <div><Truck/><span><b>Delivered with care</b><small>Across India</small></span></div>
+      <div><Sparkles/><span><b>Made for gifting</b><small>Beautifully considered</small></span></div>
+    </section>
+
+    <section className="section category-section">
+      <div className="section-heading"><div><div className="eyebrow">THE COLLECTION</div><h2>Find your <em>favourite.</em></h2></div><Link to="/shop" className="text-link">VIEW ALL COLLECTIONS <ArrowRight size={16}/></Link></div>
+      <div className="category-grid">{categories.map((c, i) => <Link to={`/shop?category=${encodeURIComponent(c.name)}`} className="category-card" key={c.name}><div className="category-photo"><img src={c.image} alt={c.name}/><span>0{i+1}</span></div><div className="category-copy"><div><h3>{c.name}</h3><p>{c.caption}</p></div><ArrowUpRight size={20}/></div></Link>)}</div>
+    </section>
+
+    <section className="featured-section">
+      <div className="section">
+        <div className="section-heading"><div><div className="eyebrow">A FEW GOOD THINGS</div><h2>Customer <em>favourites.</em></h2></div><Link to="/shop" className="text-link">SHOP ALL PRODUCTS <ArrowRight size={16}/></Link></div>
+        <div className="product-grid">{products.slice(0, 3).map(p => <ProductCard key={p.id} product={p} {...{addToCart, wishlist, toggleWishlist}}/>)}</div>
+      </div>
+    </section>
