@@ -10,6 +10,24 @@ import {
 import { products, categories } from './data'
 
 const money = (n) => `₹${n.toLocaleString('en-IN')}`
+const WEB3FORMS_KEY = 'c0d1bf06-65bd-4e36-9242-c616d1f0d6f1'
+
+async function sendToWeb3Forms(payload) {
+  const res = await fetch('https://api.web3forms.com/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      access_key: WEB3FORMS_KEY,
+      from_name: 'Richa Dry Fruits Website',
+      ...payload
+    })
+  })
+  const data = await res.json()
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || 'Could not send email right now. Please try again.')
+  }
+  return data
+}
 
 function Header({ cartCount, wishlist, search, setSearch }) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -42,10 +60,10 @@ function Header({ cartCount, wishlist, search, setSearch }) {
 function Footer() {
   return <footer className="footer">
     <div className="footer-top">
-      <div className="footer-brand"><Link to="/" className="brand light"><span className="brand-mark"><Leaf size={19}/></span><span><b>RICHA</b><small>DRY FRUITS</small></span></Link><p>Thoughtfully selected goodness for everyday rituals, celebrations and everything in between.</p><div className="social"><a href="#instagram" aria-label="Instagram"><Instagram/></a><a href="mailto:hello@richadryfruits.in" aria-label="Email"><Mail/></a></div></div>
+      <div className="footer-brand"><Link to="/" className="brand light"><span className="brand-mark"><Leaf size={19}/></span><span><b>RICHA</b><small>DRY FRUITS</small></span></Link><p>Thoughtfully selected goodness for everyday rituals, celebrations and everything in between.</p><div className="social"><a href="#instagram" aria-label="Instagram"><Instagram/></a><a href="mailto:hitesh20rj@gmail.com" aria-label="Email"><Mail/></a></div></div>
       <div><h4>EXPLORE</h4><Link to="/shop">Shop all</Link><Link to="/#story">Our story</Link><Link to="/wholesale">Wholesale</Link><Link to="/contact">Contact</Link></div>
       <div><h4>HELP & SUPPORT</h4><a href="#shipping">Shipping information</a><a href="#returns">Returns & refunds</a><a href="#faq">FAQs</a><a href="#privacy">Privacy policy</a></div>
-      <div><h4>GET IN TOUCH</h4><p><Mail size={15}/> hello@richadryfruits.in</p><p><Phone size={15}/> +91 00000 00000</p><p><MapPin size={15}/> India</p></div>
+      <div><h4>GET IN TOUCH</h4><p><Mail size={15}/> <a href="mailto:hitesh20rj@gmail.com" style={{color:'inherit',textDecoration:'none'}}>hitesh20rj@gmail.com</a></p><p><Phone size={15}/> <a href="tel:+918178799197" style={{color:'inherit',textDecoration:'none'}}>+91 8178799197</a></p><p><MapPin size={15}/> India</p></div>
     </div>
     <div className="footer-bottom"><span>© {new Date().getFullYear()} Richa Dry Fruits. All rights reserved.</span><span>Nature's Finest Selection</span><span>Made with care in India</span><Link to="/admin">Admin</Link></div>
   </footer>
@@ -60,6 +78,25 @@ function ProductCard({ product, addToCart, wishlist, toggleWishlist }) {
 }
 
 function Home({ addToCart, wishlist, toggleWishlist, products }) {
+  const [subEmail, setSubEmail] = useState('')
+  const [subStatus, setSubStatus] = useState({ state: 'idle', message: '' })
+
+  const handleSubscribe = async (e) => {
+    e.preventDefault()
+    setSubStatus({ state: 'loading', message: '' })
+    try {
+      await sendToWeb3Forms({
+        subject: 'New Newsletter Subscriber — Richa Dry Fruits',
+        email: subEmail,
+        message: `New customer subscribed to Richa Dry Fruits updates: ${subEmail}`
+      })
+      setSubStatus({ state: 'success', message: 'Thank you for subscribing! Updates will be sent to your inbox.' })
+      setSubEmail('')
+    } catch (err) {
+      setSubStatus({ state: 'error', message: err.message })
+    }
+  }
+
   return <main>
     <section className="hero">
       <div className="hero-image" />
@@ -98,7 +135,30 @@ function Home({ addToCart, wishlist, toggleWishlist, products }) {
 
     <section className="wholesale-banner"><div><div className="eyebrow light-eyebrow">FOR RETAILERS, OFFICES & HOSPITALITY</div><h2>Good things are<br/><em>better in business.</em></h2><p>Looking for dependable bulk supply? Let's build a thoughtful partnership.</p><Link to="/wholesale" className="btn btn-gold">EXPLORE WHOLESALE <ArrowRight size={16}/></Link></div><div className="wholesale-decoration"><Leaf size={130} strokeWidth={.7}/><span>R</span></div></section>
 
-    <section className="newsletter"><div className="eyebrow">A NOTE FROM RICHA</div><h2>Goodness worth <em>sharing.</em></h2><p>Be the first to hear about new arrivals, thoughtful gifting and little moments of inspiration.</p><form onSubmit={e => {e.preventDefault(); alert('Thank you for subscribing! Connect this form to your email service before launch.')}}><input type="email" placeholder="Your email address" required/><button type="submit">JOIN THE LIST <ArrowRight size={16}/></button></form><small>By subscribing, you agree to receive occasional updates from Richa Dry Fruits.</small></section>
+    <section className="newsletter">
+      <div className="eyebrow">A NOTE FROM RICHA</div>
+      <h2>Goodness worth <em>sharing.</em></h2>
+      <p>Be the first to hear about new arrivals, thoughtful gifting and little moments of inspiration.</p>
+      <form onSubmit={handleSubscribe}>
+        <input
+          type="email"
+          placeholder="Your email address"
+          value={subEmail}
+          onChange={e => setSubEmail(e.target.value)}
+          disabled={subStatus.state === 'loading'}
+          required
+        />
+        <button type="submit" disabled={subStatus.state === 'loading'}>
+          {subStatus.state === 'loading' ? 'SUBSCRIBING...' : 'JOIN THE LIST'} <ArrowRight size={16}/>
+        </button>
+      </form>
+      {subStatus.message && (
+        <p style={{ marginTop: 10, fontWeight: 600, color: subStatus.state === 'error' ? '#b91c1c' : '#15803d' }}>
+          {subStatus.message}
+        </p>
+      )}
+      <small>By subscribing, you agree to receive occasional updates from Richa Dry Fruits.</small>
+    </section>
   </main>
 }
 
@@ -356,12 +416,62 @@ function Cart({ cart, updateQty, removeItem, clearCart, user }) {
 
 function Wholesale() {
   const [sent, setSent] = useState(false)
-  return <main className="inner-page"><div className="page-hero"><div className="eyebrow light-eyebrow">BUSINESS PARTNERSHIPS</div><h1>Let's grow <em>together.</em></h1><p>Premium dry fruits for retailers, offices, hospitality and gifting partners.</p></div><section className="section form-section"><div className="form-intro"><div className="eyebrow">WHOLESALE ENQUIRY</div><h2>A better way to<br/><em>source quality.</em></h2><p>Tell us a little about your business and what you're looking for. Our team can follow up with product details, bulk pricing and next steps.</p><ul><li><Check/> Bulk and recurring supply enquiries</li><li><Check/> Corporate and festive gifting</li><li><Check/> Retail and hospitality partnerships</li></ul></div>{sent ? <div className="success-panel"><Check size={32}/><h2>Thank you for reaching out.</h2><p>Your enquiry has been captured in this demo. Connect the form to a backend or CRM to receive submissions.</p></div> : <form className="contact-form" onSubmit={e => {e.preventDefault(); setSent(true)}}><div className="form-row"><label>Full name<input required placeholder="Your name"/></label><label>Business name<input required placeholder="Business / company"/></label></div><div className="form-row"><label>Work email<input type="email" required placeholder="name@company.com"/></label><label>Phone number<input required placeholder="+91"/></label></div><div className="form-row"><label>Business type<select required defaultValue=""><option value="" disabled>Select business type</option><option>Retailer / Reseller</option><option>Corporate gifting</option><option>Hotel / Restaurant / Café</option><option>Distributor</option><option>Other</option></select></label><label>Approx. monthly requirement<select defaultValue=""><option value="">Select quantity</option><option>Under 25 kg</option><option>25–100 kg</option><option>100–500 kg</option><option>500+ kg</option></select></label></div><label>Tell us about your requirement<textarea rows="4" placeholder="Products, quantities, location or anything else..."/></label><button className="btn btn-dark full-btn">SUBMIT ENQUIRY <ArrowRight size={16}/></button><small>Demo form: submissions are not sent to a server yet.</small></form>}</section></main>
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [form, setForm] = useState({ name: '', business: '', email: '', phone: '', type: '', quantity: '', message: '' })
+
+  const handleWholesale = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await sendToWeb3Forms({
+        subject: `Wholesale Enquiry from ${form.business} (${form.name})`,
+        name: form.name,
+        email: form.email,
+        phone: form.phone,
+        business_name: form.business,
+        business_type: form.type,
+        monthly_requirement: form.quantity,
+        message: form.message
+      })
+      setSent(true)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <main className="inner-page"><div className="page-hero"><div className="eyebrow light-eyebrow">BUSINESS PARTNERSHIPS</div><h1>Let's grow <em>together.</em></h1><p>Premium dry fruits for retailers, offices, hospitality and gifting partners.</p></div><section className="section form-section"><div className="form-intro"><div className="eyebrow">WHOLESALE ENQUIRY</div><h2>A better way to<br/><em>source quality.</em></h2><p>Tell us a little about your business and what you're looking for. Our team can follow up with product details, bulk pricing and next steps.</p><ul><li><Check/> Bulk and recurring supply enquiries</li><li><Check/> Corporate and festive gifting</li><li><Check/> Retail and hospitality partnerships</li></ul></div>{sent ? <div className="success-panel"><Check size={32}/><h2>Thank you for reaching out.</h2><p>Your wholesale enquiry has been sent to our team. We will get back to you shortly.</p></div> : <form className="contact-form" onSubmit={handleWholesale}>{error && <div className="auth-error">{error}</div>}<div className="form-row"><label>Full name<input required value={form.name} onChange={e => setForm({...form, name: e.target.value})} placeholder="Your name"/></label><label>Business name<input required value={form.business} onChange={e => setForm({...form, business: e.target.value})} placeholder="Business / company"/></label></div><div className="form-row"><label>Work email<input type="email" required value={form.email} onChange={e => setForm({...form, email: e.target.value})} placeholder="name@company.com"/></label><label>Phone number<input value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} placeholder="+91"/></label></div><div className="form-row"><label>Business type<select required value={form.type} onChange={e => setForm({...form, type: e.target.value})}><option value="" disabled>Select business type</option><option>Retailer / Reseller</option><option>Corporate gifting</option><option>Hotel / Restaurant / Café</option><option>Distributor</option><option>Other</option></select></label><label>Approx. monthly requirement<select value={form.quantity} onChange={e => setForm({...form, quantity: e.target.value})}><option value="">Select quantity</option><option>Under 25 kg</option><option>25–100 kg</option><option>100–500 kg</option><option>500+ kg</option></select></label></div><label>Tell us about your requirement<textarea rows="4" value={form.message} onChange={e => setForm({...form, message: e.target.value})} placeholder="Products, quantities, location or anything else..."/></label><button className="btn btn-dark full-btn" disabled={busy}>{busy ? 'SENDING...' : 'SUBMIT ENQUIRY'} <ArrowRight size={16}/></button></form>}</section></main>
 }
 
 function Contact() {
   const [sent, setSent] = useState(false)
-  return <main className="section contact-page"><div className="eyebrow">WE'D LOVE TO HEAR FROM YOU</div><h1>Let's have a <em>conversation.</em></h1><p className="contact-lead">Questions about a product, an order or a possible partnership? Send us a note.</p><div className="contact-layout"><div className="contact-details"><div><Mail/><span><b>Email</b><small>hello@richadryfruits.in</small></span></div><div><Phone/><span><b>Phone</b><small>+91 00000 00000</small></span></div><div><MapPin/><span><b>Location</b><small>India</small></span></div></div>{sent ? <div className="success-panel"><Check/><h3>Message received!</h3><p>This is a frontend demo. Connect a backend to receive messages.</p></div> : <form className="contact-form" onSubmit={e => {e.preventDefault(); setSent(true)}}><label>Your name<input required placeholder="Full name"/></label><label>Email address<input type="email" required placeholder="you@example.com"/></label><label>Message<textarea rows="5" required placeholder="How can we help?"/></label><button className="btn btn-dark">SEND MESSAGE <ArrowRight size={16}/></button></form>}</div></main>
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [form, setForm] = useState({ name: '', email: '', message: '' })
+
+  const handleContact = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await sendToWeb3Forms({
+        subject: `New Contact Message from ${form.name} — Richa Dry Fruits`,
+        name: form.name,
+        email: form.email,
+        message: form.message
+      })
+      setSent(true)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <main className="section contact-page"><div className="eyebrow">WE'D LOVE TO HEAR FROM YOU</div><h1>Let's have a <em>conversation.</em></h1><p className="contact-lead">Questions about a product, an order or a possible partnership? Send us a note.</p><div className="contact-layout"><div className="contact-details"><div><Mail/><span><b>Email</b><small><a href="mailto:hitesh20rj@gmail.com" style={{color:'inherit',textDecoration:'none'}}>hitesh20rj@gmail.com</a></small></span></div><div><Phone/><span><b>Phone</b><small><a href="tel:+918178799197" style={{color:'inherit',textDecoration:'none'}}>+91 8178799197</a></small></span></div><div><MapPin/><span><b>Location</b><small>India</small></span></div></div>{sent ? <div className="success-panel"><Check/><h3>Message received!</h3><p>Thank you for writing to us. We will reply to you shortly.</p></div> : <form className="contact-form" onSubmit={handleContact}>{error && <div className="auth-error">{error}</div>}<label>Your name<input required value={form.name} onChange={e => setForm({...form, name: e.target.value})} placeholder="Full name"/></label><label>Email address<input type="email" required value={form.email} onChange={e => setForm({...form, email: e.target.value})} placeholder="you@example.com"/></label><label>Message<textarea rows="5" required value={form.message} onChange={e => setForm({...form, message: e.target.value})} placeholder="How can we help?"/></label><button className="btn btn-dark" disabled={busy}>{busy ? 'SENDING...' : 'SEND MESSAGE'} <ArrowRight size={16}/></button></form>}</div></main>
 }
 
 function About() {
