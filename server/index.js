@@ -17,6 +17,7 @@ const __dirname = path.dirname(__filename)
 
 const app = express()
 
+app.set('trust proxy', 1)
 app.use(helmet({ contentSecurityPolicy: false }))
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || true }))
 app.use(express.json({ limit: '100kb' }))
@@ -45,11 +46,14 @@ async function ensureAdminUser() {
   const email = (process.env.ADMIN_EMAIL || 'admin@richadryfruits.in').trim().toLowerCase()
   const password = process.env.ADMIN_PASSWORD || 'Hitesh2003richadryfruit'
   const name = process.env.ADMIN_NAME || 'Richa Store Admin'
-  const passwordHash = await bcrypt.hash(password, 12)
+  const hashedPassword = await bcrypt.hash(password, 12)
 
   await User.findOneAndUpdate(
     { email },
-    { name, email, passwordHash, role: 'admin' },
+    {
+      $set: { name, email, password: hashedPassword, role: 'admin' },
+      $unset: { passwordHash: '' }
+    },
     { upsert: true, new: true }
   )
   console.log(`Admin account ready: ${email}`)
